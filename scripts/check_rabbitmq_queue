@@ -163,6 +163,13 @@ if ($queue eq "all"){
     $url = sprintf("http%s://%s:%d/api/queues%s/%s", ($p->opts->ssl ? "s" : ""), $hostname, $port, $vhost, $queue);
 }
 my ($retcode, $result) = request($url);
+# Handle empty queue list
+if ($retcode == 200) {
+    $result =~ s/^\s+|\s+$//g;
+    if (ref($result) eq 'ARRAY' && scalar(@$result) == 0) {
+        $p->nagios_exit(UNKNOWN, "No queues found on RabbitMQ");
+    }
+}
 if ($retcode == 404 && $ignore) {
     $p->nagios_exit(OK, "$result : $url");
 }
